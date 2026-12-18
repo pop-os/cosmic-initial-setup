@@ -34,7 +34,7 @@ accessibility-page = Pieejamības iestatīšana
     .interface-size = Saskarnes izmērs
     .magnifier = Palielinātājs
     .magnifier-description =
-        Vai lietojiet īsinājumtaustiņus:
+        Vai lietojiet saīsnes:
         Super + =, lai tuvinātu, Super + -, lai tālinātu,
         Super + ritināšana ar peli
 select-language-page = Izvēlieties valodu
@@ -42,7 +42,7 @@ keyboard-layout-page = Izvēlieties tastatūras izkārtojumu
 create-account-page = Izveidojiet savu kontu
     .full-name = Pilns vārds
     .user-name = Lietotājvārds
-    .user-name-note = To lietos Jūsu mājas mapes nosaukumam, un to nevar mainīt.
+    .user-name-note = To lietos jūsu mājas mapes nosaukumam, un to nevar mainīt.
     .dialog-add = Pievienot
     .profile-add = Izvēlieties profila attēlu
     .invalid-username = Nederīgs lietotājvārds
@@ -62,10 +62,10 @@ layout-page = Izkārtojuma konfigurācija
     .top-panel-and-dock = Augšējais panelis un doks
     .description = Iestatījumos paneli vai doku var pārvietot pie jebkuras malas, mainīt to izmēru un iestatīt automātisku paslēpšanu.
 new-apps-page = Jaunas sistēmas lietotnes
-    .description = Izmantojiet daudzās jaunās sistēmas lietotnes, kas iekļautas COSMIC darbvirsmas vidē, tostarp Iestatījumus, COSMIC lietotņu veikalu, Failus, Teksta redaktoru un Termināli.
-new-shortcuts-page = Jauni īsinājumtaustiņi
+    .description = Izmantojiet daudzās jaunās sistēmas lietotnes, kas iekļautas COSMIC darbvirsmas vidē, tostarp Iestatījumus, COSMIC lietotņu veikalu, Datnes, Teksta redaktoru un Termināli.
+new-shortcuts-page = Jaunas saīsnes
     .description = Lai pārvietotu logus, lietojiet Shift + Super + bultiņas vai velciet ar rādītāju. Lietojot automātisku logu izklāšanu, izmantojiet vizuālās norādes.
-workflow-page = Darba vietas Jūsu darba plūsmai
+workflow-page = Darba vietas jūsu darba plūsmai
     .description =
         Ar izklāšanas sīklietotni logus katrā darba vietā var atstāt peldošus vai automātiski izklāt.
         Darba vietas var izkārtot vertikāli vai horizontāli. Darba vietas var arī piespraust, lai tās būtu pastāvīgas.
