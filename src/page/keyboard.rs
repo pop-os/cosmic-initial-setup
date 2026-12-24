@@ -271,7 +271,18 @@ impl page::Page for Page {
         self.selected_opt.is_some()
     }
 
+    fn optional(&self) -> bool {
+        self.keyboard_layouts.is_empty()
+    }
+
     fn view(&self) -> Element<'_, page::Message> {
+        if self.keyboard_layouts.is_empty() {
+            let control = widget::text::body(fl!("keyboard-layout-page", "load-failed"));
+
+
+            return Element::from(widget::settings::section().add(control)).map(page::Message::Keyboard);
+        }
+
         let cosmic_theme::Spacing {
             space_xxs, space_m, ..
         } = theme::spacing();
