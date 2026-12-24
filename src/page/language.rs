@@ -30,6 +30,7 @@ pub struct PageRefresh {
     available_languages: SlotMap<DefaultKey, SystemLocale>,
     system_locales: BTreeMap<String, SystemLocale>,
     selected: DefaultKey,
+    languages_failed: bool,
 }
 
 pub struct Page {
@@ -44,6 +45,7 @@ pub struct Page {
     region: Option<SystemLocale>,
     available_languages: SlotMap<DefaultKey, SystemLocale>,
     system_locales: BTreeMap<String, SystemLocale>,
+    load_failed: bool,
 }
 
 impl Page {
@@ -60,6 +62,7 @@ impl Page {
             region: None,
             available_languages: SlotMap::default(),
             system_locales: BTreeMap::new(),
+            load_failed: false,
         }
     }
 
@@ -117,10 +120,12 @@ impl Page {
                         self.region = page_refresh.region;
                         self.registry = Some(page_refresh.registry.0);
                         self.selected = page_refresh.selected;
+                        self.load_failed = page_refresh.languages_failed;
                     }
 
                     Err(why) => {
                         tracing::error!(?why, "failed to get locales from the system");
+                        self.load_failed = true;
                     }
                 }
 
@@ -242,6 +247,8 @@ impl super::Page for Page {
                 available_languages.insert(language);
             }
 
+            let languages_failed = available_languages.is_empty();
+
             Ok(PageRefresh {
                 config,
                 registry: Registry(registry),
@@ -250,6 +257,7 @@ impl super::Page for Page {
                 available_languages,
                 system_locales,
                 selected,
+                languages_failed,
             })
         };
 
@@ -264,7 +272,17 @@ impl super::Page for Page {
         !self.selected.is_null()
     }
 
+    fn optional(&self) -> bool {
+        self.load_failed
+    }
+
     fn view(&self) -> Element<'_, page::Message> {
+        if self.load_failed {
+            let control = widget::text::body(fl!("select-language-page", "load-failed"));
+
+            return Element::from(widget::settings::section().add(control)).map(page::Message::Language);
+        }
+
         let cosmic_theme::Spacing {
             space_xxs, space_m, ..
         } = theme::spacing();

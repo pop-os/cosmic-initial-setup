@@ -41,9 +41,11 @@ accessibility-page = Accessibility setup
 
 # SelectLanguagePage
 select-language-page = Select a language
+    .load-failed = Failed to load languages list
 
 # SelectKeyboardLayoutPage
 keyboard-layout-page = Select keyboard layout
+    .load-failed = Failed to load keyboard layouts list
 
 # CreateAccountPage
 create-account-page = Create your account
