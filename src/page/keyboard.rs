@@ -160,105 +160,109 @@ impl page::Page for Page {
             KeyboardConfig::default()
         });
 
-        match (
-            xkb_data::keyboard_layouts(),
-            xkb_data::extra_keyboard_layouts(),
-        ) {
-            (Ok(base_layouts), Ok(extra_layouts)) => {
-                self.active_layouts.clear();
-                self.keyboard_layouts.clear();
+        let base_layouts = xkb_data::keyboard_layouts().unwrap_or_else(|why| {
+            tracing::error!(?why, "failed to get keyboard layouts");
+            xkb_data::KeyboardLayouts {
+                layout_list: xkb_data::LayoutList { layout: Vec::new() },
+            }
+        });
 
-                let mut sorted_layouts = base_layouts
+        let extra_layouts = xkb_data::extra_keyboard_layouts().unwrap_or_else(|why| {
+            tracing::error!(?why, "failed to get extra keyboard layouts");
+            xkb_data::KeyboardLayouts {
+                layout_list: xkb_data::LayoutList { layout: Vec::new() },
+            }
+        });
+
+        self.active_layouts.clear();
+        self.keyboard_layouts.clear();
+
+        let mut sorted_layouts = base_layouts
+            .layouts()
+            .iter()
+            .map(|layout| (layout, LayoutSource::Base))
+            .chain(
+                extra_layouts
                     .layouts()
                     .iter()
-                    .map(|layout| (layout, LayoutSource::Base))
-                    .chain(
-                        extra_layouts
-                            .layouts()
-                            .iter()
-                            .map(|layout| (layout, LayoutSource::Extra)),
-                    )
-                    .collect::<Vec<_>>();
+                    .map(|layout| (layout, LayoutSource::Extra)),
+            )
+            .collect::<Vec<_>>();
 
-                sorted_layouts.sort_unstable_by(|(a, _), (b, _)| {
-                    match (a.name(), b.name()) {
-                        // Place US at the top of the list as it's the default
-                        ("us", _) => cmp::Ordering::Less,
-                        (_, "us") => cmp::Ordering::Greater,
-                        // Place custom at the bottom
-                        ("custom", _) => cmp::Ordering::Greater,
-                        (_, "custom") => cmp::Ordering::Less,
-                        // Compare everything else by description because it looks nicer (e.g. all
-                        // English grouped together)
-                        _ => a
-                            .description()
-                            .partial_cmp(b.description())
-                            .expect("`str` is always comparable"),
-                    }
+        sorted_layouts.sort_unstable_by(|(a, _), (b, _)| {
+            match (a.name(), b.name()) {
+                // Place US at the top of the list as it's the default
+                ("us", _) => cmp::Ordering::Less,
+                (_, "us") => cmp::Ordering::Greater,
+                // Place custom at the bottom
+                ("custom", _) => cmp::Ordering::Greater,
+                (_, "custom") => cmp::Ordering::Less,
+                // Compare everything else by description because it looks nicer (e.g. all
+                // English grouped together)
+                _ => a
+                    .description()
+                    .partial_cmp(b.description())
+                    .expect("`str` is always comparable"),
+            }
+        });
+
+        for (layout, source) in sorted_layouts {
+            self.keyboard_layouts.insert((
+                layout.name().to_owned(),
+                String::new(),
+                gettextrs::dgettext("xkeyboard-config", layout.description()),
+                source.clone(),
+            ));
+
+            if let Some(variants) = layout.variants().map(|variants| {
+                variants.iter().map(|variant| {
+                    (
+                        layout.name().to_owned(),
+                        variant.name().to_owned(),
+                        gettextrs::dgettext("xkeyboard-config", variant.description()),
+                        source.clone(),
+                    )
+                })
+            }) {
+                let mut variants: Vec<_> = variants.collect();
+                variants.sort_unstable_by(|(_, _, desc_a, _), (_, _, desc_b, _)| {
+                    desc_a
+                        .partial_cmp(desc_b)
+                        .expect("`str` is always comparable")
                 });
 
-                for (layout, source) in sorted_layouts {
-                    self.keyboard_layouts.insert((
-                        layout.name().to_owned(),
-                        String::new(),
-                        gettextrs::dgettext("xkeyboard-config", layout.description()),
-                        source.clone(),
-                    ));
-
-                    if let Some(variants) = layout.variants().map(|variants| {
-                        variants.iter().map(|variant| {
-                            (
-                                layout.name().to_owned(),
-                                variant.name().to_owned(),
-                                gettextrs::dgettext("xkeyboard-config", variant.description()),
-                                source.clone(),
-                            )
-                        })
-                    }) {
-                        let mut variants: Vec<_> = variants.collect();
-                        variants.sort_unstable_by(|(_, _, desc_a, _), (_, _, desc_b, _)| {
-                            desc_a
-                                .partial_cmp(desc_b)
-                                .expect("`str` is always comparable")
-                        });
-
-                        for (layout_name, name, description, source) in variants {
-                            self.keyboard_layouts
-                                .insert((layout_name, name, description, source));
-                        }
-                    }
+                for (layout_name, name, description, source) in variants {
+                    self.keyboard_layouts
+                        .insert((layout_name, name, description, source));
                 }
-
-                // Xkb layouts currently enabled.
-                let layouts = if self.xkb.layout.is_empty() {
-                    "us"
-                } else {
-                    &self.xkb.layout
-                }
-                .split_terminator(',');
-
-                // Xkb variants for each layout. Repeat empty strings in case there's more layouts than variants.
-                let variants = self
-                    .xkb
-                    .variant
-                    .split_terminator(',')
-                    .chain(std::iter::repeat(""));
-
-                for (layout, variant) in layouts.zip(variants) {
-                    for (id, (xkb_layout, xkb_variant, _desc, _source)) in &self.keyboard_layouts {
-                        if layout == xkb_layout && variant == xkb_variant {
-                            self.active_layouts.push(id);
-                            break;
-                        }
-                    }
-                }
-
-                self.selected_opt = self.active_layouts.first().cloned();
-            }
-            (Err(why), _) | (_, Err(why)) => {
-                tracing::error!(?why, "failed to get keyboard layouts");
             }
         }
+
+        // Xkb layouts currently enabled.
+        let layouts = if self.xkb.layout.is_empty() {
+            "us"
+        } else {
+            &self.xkb.layout
+        }
+        .split_terminator(',');
+
+        // Xkb variants for each layout. Repeat empty strings in case there's more layouts than variants.
+        let variants = self
+            .xkb
+            .variant
+            .split_terminator(',')
+            .chain(std::iter::repeat(""));
+
+        for (layout, variant) in layouts.zip(variants) {
+            for (id, (xkb_layout, xkb_variant, _desc, _source)) in &self.keyboard_layouts {
+                if layout == xkb_layout && variant == xkb_variant {
+                    self.active_layouts.push(id);
+                    break;
+                }
+            }
+        }
+
+        self.selected_opt = self.active_layouts.first().cloned();
 
         Task::none()
     }
