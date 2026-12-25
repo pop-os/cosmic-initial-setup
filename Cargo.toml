@@ -75,6 +75,9 @@ git = "https://github.com/pop-os/dbus-settings-bindings"
 [dependencies.locales-rs]
 git = "https://github.com/AerynOS/locales-rs"
 
+[dependencies.timedate1-zbus]
+git = "https://github.com/pop-os/dbus-settings-bindings"
+
 [features]
 default = ["a11y", "wgpu", "wayland"]
 a11y = ["libcosmic/a11y"]

@@ -4,6 +4,7 @@ use cosmic::cosmic_config::{self, Config, ConfigSet, CosmicConfigEntry};
 use cosmic::iced::{Alignment, Length};
 use cosmic::{Element, Task, cosmic_theme, theme, widget};
 use serde::{Deserialize, Serialize};
+use timedate1_zbus::TimeDateProxy;
 
 static CITIES: &[u8] = include_bytes!("../../res/cities.bitcode-v0-6");
 
@@ -104,12 +105,22 @@ impl Page {
                         }
                     }
 
-                    tokio::spawn(async move {
-                        _ = tokio::process::Command::new("timedatectl")
-                            .args(["set-timezone", &timezone])
-                            .status()
-                            .await;
-                    });
+                    return cosmic::Task::future(async move {
+                        let conn = crate::zbus_system_connection();
+
+                        let timedate_proxy = match TimeDateProxy::new(conn).await {
+                            Ok(timedate_proxy) => timedate_proxy,
+                            Err(why) => {
+                                tracing::warn!(err = why.to_string(), "failed to create timedate proxy");
+                                return;
+                            }
+                        };
+
+                        timedate_proxy.set_timezone(&timezone, true).await.unwrap_or_else(|why| {
+                            tracing::warn!(err = why.to_string(), "failed to set timezone");
+                        })
+                    })
+                    .discard();
                 }
             }
         }
