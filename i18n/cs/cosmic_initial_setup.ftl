@@ -44,7 +44,7 @@ appearance-page = Přizpůsobení vzhledu
     .effects = Efekty
     .frosted-glass = Ledové sklo
     .frosted-description = Použít efekt pro panely, applety, okna a systémová rozhraní
-    .effects-tip = Další možnosti přizpůsobení barev a plochy najdete v nastavení, v sekci Vzhled.
+    .effects-tip = Další motivy a možnosti jejich přizpůsobení najdete v nastavení, v sekci Vzhled.
     .tip = Tip:
 # LayoutPage
 layout-page = Nastavení rozložení
